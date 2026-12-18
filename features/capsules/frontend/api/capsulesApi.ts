@@ -1,5 +1,11 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import type { Capsule, CreateCapsulePayload, UpdateCapsulePayload } from './types'
+import type {
+  Capsule,
+  CreateCapsulePayload,
+  GeneratePromptPayload,
+  GeneratePromptResponse,
+  UpdateCapsulePayload,
+} from './types'
 import { isDevAuthBypassEnabled } from '@features/auth/frontend/config'
 
 const BASE_URL = 'http://localhost:8001'
@@ -25,7 +31,7 @@ const mockCapsules: Capsule[] = [
     target_datetime: '2026-05-10T12:00:00.000Z',
     notify_email: 'dev@example.test',
     status: 'opened',
-    text: 'Сходження на Чорногору на світанку. Запах соснової хвої, гарячий чай із термоса і відчуття абсолютної свободи на вершині. Пам\'ятай це відчуття простору.',
+    text: "Сходження на Чорногору на світанку. Запах соснової хвої, гарячий чай із термоса і відчуття абсолютної свободи на вершині. Пам'ятай це відчуття простору.",
     media_files: [
       'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=80',
       'https://images.unsplash.com/photo-1510312305653-8ed496efae75?w=1200&q=80',
@@ -78,11 +84,8 @@ const mockCapsules: Capsule[] = [
   },
 ]
 
-const mockBaseQuery = async (
-  args: string | { url: string; method?: string; body?: unknown },
-) => {
-  const { url, method = 'GET', body } =
-    typeof args === 'string' ? { url: args } : args
+const mockBaseQuery = async (args: string | { url: string; method?: string; body?: unknown }) => {
+  const { url, method = 'GET', body } = typeof args === 'string' ? { url: args } : args
 
   const readMockForm = () => {
     if (!(body instanceof FormData)) return null
@@ -104,10 +107,17 @@ const mockBaseQuery = async (
   if ((url === '/capsules/' && method === 'POST') || (url.startsWith('/capsules/') && method === 'PUT')) {
     const form = readMockForm()
     if (!form || !form.title || !form.target_datetime || !form.notify_email) {
-      return { error: { status: 400, data: 'Title, unlock date, and notification email are required.' } }
+      return {
+        error: {
+          status: 400,
+          data: 'Title, unlock date, and notification email are required.',
+        },
+      }
     }
     if (new Date(form.target_datetime).getTime() <= Date.now()) {
-      return { error: { status: 400, data: 'Unlock date must be in the future.' } }
+      return {
+        error: { status: 400, data: 'Unlock date must be in the future.' },
+      }
     }
 
     const mediaFiles = form.files.map((file) => URL.createObjectURL(file))
@@ -116,7 +126,12 @@ const mockBaseQuery = async (
       const existing = mockCapsules.find((item) => item.id === id)
       if (!existing) return { error: { status: 404, data: 'Capsule not found.' } }
       if (existing.status !== 'locked') {
-        return { error: { status: 403, data: 'Cannot edit a capsule after its unlock date.' } }
+        return {
+          error: {
+            status: 403,
+            data: 'Cannot edit a capsule after its unlock date.',
+          },
+        }
       }
       existing.title = form.title
       existing.target_datetime = form.target_datetime
@@ -149,14 +164,27 @@ const mockBaseQuery = async (
     capsule.status = 'opened'
     return { data: capsule }
   }
+  if (url === '/capsules/generate-prompt' && method === 'POST') {
+    const payload = (body ?? {}) as Partial<GeneratePromptPayload>
+    const topic = payload.topic?.trim() || 'важливий життєвий момент'
+    return {
+      data: {
+        prompt_questions: [
+          `Що у темі «${topic}» зараз викликає у тебе найтепліші емоції?`,
+          'Яку головну пораду ти хочеш передати собі в майбутнє з цього дня?',
+          'Що ти сподіваєшся зберегти в серці, коли відкриєш цю капсулу?',
+        ],
+        draft_letter: `Привіт, майбутній я! Сьогодні я хочу зберегти для тебе спогад про «${topic}». Нехай ці рядки нагадають тобі, про що я мріяв(ла), що цінував(ла) найбільше і з якою теплотою дивився(лася) вперед.`,
+      },
+    }
+  }
   return { error: { status: 400, data: 'Unsupported mock request' } }
 }
 
 const realBaseQuery = fetchBaseQuery({
   baseUrl: `${BASE_URL}/api`,
   prepareHeaders: (headers) => {
-    const token =
-      localStorage.getItem('token') || (isDevAuthBypassEnabled ? 'dev-only-mock-token' : null)
+    const token = localStorage.getItem('token') || (isDevAuthBypassEnabled ? 'dev-only-mock-token' : null)
     if (token) headers.set('authorization', `Bearer ${token}`)
     return headers
   },
@@ -181,10 +209,7 @@ export const capsulesApi = createApi({
       query: () => '/capsules/',
       providesTags: (result) =>
         result
-          ? [
-              ...result.map(({ id }) => ({ type: 'Capsule' as const, id })),
-              { type: 'Capsule', id: 'LIST' },
-            ]
+          ? [...result.map(({ id }) => ({ type: 'Capsule' as const, id })), { type: 'Capsule', id: 'LIST' }]
           : [{ type: 'Capsule', id: 'LIST' }],
     }),
 
@@ -236,6 +261,15 @@ export const capsulesApi = createApi({
       query: (id) => ({ url: `/capsules/${id}/open`, method: 'POST' }),
       invalidatesTags: (_result, _err, id) => [{ type: 'Capsule', id }],
     }),
+
+    // ── AI Prompt Assistant ─────────────────────────────────
+    generatePrompt: builder.mutation<GeneratePromptResponse, GeneratePromptPayload>({
+      query: (payload) => ({
+        url: '/capsules/generate-prompt',
+        method: 'POST',
+        body: payload,
+      }),
+    }),
   }),
 })
 
@@ -246,4 +280,5 @@ export const {
   useUpdateCapsuleMutation,
   useDeleteCapsuleMutation,
   useOpenCapsuleMutation,
+  useGeneratePromptMutation,
 } = capsulesApi

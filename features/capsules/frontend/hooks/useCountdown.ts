@@ -25,4 +25,3 @@ export function useCountdown(targetDatetime: string) {
 
   return remaining
 }
-

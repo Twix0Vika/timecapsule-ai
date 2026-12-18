@@ -1,16 +1,20 @@
-import shutil
 from pathlib import Path
-from typing import List, Optional
-
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
-from fastapi.staticfiles import StaticFiles
 
 from app.utils.paths import get_data_dir
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, status
+
 from features.auth.backend.dependencies import get_current_user
 from features.auth.backend.models import UserResponse
 
+from .ai_service import AIConfigurationError, AIGenerationError, generate_memory_prompt
 from .dependencies import get_capsule_service
-from .models import CapsuleCreate, CapsuleResponse, CapsuleUpdate
+from .models import (
+    CapsuleCreate,
+    CapsuleResponse,
+    CapsuleUpdate,
+    GeneratePromptRequest,
+    GeneratePromptResponse,
+)
 from .services import CapsuleService
 
 router = APIRouter(prefix="/capsules", tags=["capsules"])
@@ -24,7 +28,7 @@ def _get_media_dir() -> Path:
     return media_dir
 
 
-def _save_uploads(files: List[UploadFile]) -> list[str]:
+def _save_uploads(files: list[UploadFile]) -> list[str]:
     """Persist uploaded files, return list of relative filenames."""
     import uuid as _uuid
 
@@ -84,14 +88,37 @@ async def _extract_capsule_payload(request: Request, default_email: str):
         raise HTTPException(status_code=422, detail="Target unlock date is required")
 
     from datetime import datetime
+
     try:
         clean_str = str(target_datetime_str).strip().replace("Z", "+00:00")
         dt = datetime.fromisoformat(clean_str)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid datetime format")
+    except Exception as err:
+        raise HTTPException(status_code=400, detail="Invalid datetime format") from err
 
     final_email = str(notify_email or default_email or "dev@example.test").strip()
     return str(title).strip(), dt, (str(text) if text else None), final_email, raw_files
+
+
+# ------------------------------------------------------------------ #
+# AI Memory Prompt Assistant                                          #
+# ------------------------------------------------------------------ #
+@router.post("/generate-prompt", response_model=GeneratePromptResponse)
+def generate_prompt(
+    payload: GeneratePromptRequest,
+    _current_user: UserResponse = Depends(get_current_user),
+):
+    try:
+        return generate_memory_prompt(payload)
+    except AIConfigurationError as err:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(err),
+        ) from err
+    except AIGenerationError as err:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(err),
+        ) from err
 
 
 # ------------------------------------------------------------------ #
@@ -114,7 +141,9 @@ async def create_capsule(
     current_user: UserResponse = Depends(get_current_user),
     service: CapsuleService = Depends(get_capsule_service),
 ):
-    title, dt, text, notify_email, raw_files = await _extract_capsule_payload(request, current_user.email)
+    title, dt, text, notify_email, raw_files = await _extract_capsule_payload(
+        request, current_user.email
+    )
     saved_media = _save_uploads(raw_files)
     data = CapsuleCreate(
         title=title,
@@ -148,7 +177,9 @@ async def update_capsule(
     current_user: UserResponse = Depends(get_current_user),
     service: CapsuleService = Depends(get_capsule_service),
 ):
-    title, dt, text, notify_email, raw_files = await _extract_capsule_payload(request, current_user.email)
+    title, dt, text, notify_email, raw_files = await _extract_capsule_payload(
+        request, current_user.email
+    )
     saved_media = _save_uploads(raw_files)
     data = CapsuleUpdate(
         title=title,
@@ -182,4 +213,3 @@ def open_capsule(
     service: CapsuleService = Depends(get_capsule_service),
 ):
     return service.mark_opened(capsule_id, current_user.id)
-

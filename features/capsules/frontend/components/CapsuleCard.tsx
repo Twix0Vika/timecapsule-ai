@@ -2,6 +2,14 @@ import { Calendar, Clock, Edit3, Eye, Lock, Trash2, Unlock } from 'lucide-react'
 import type { Capsule } from '../api/types'
 import { useCountdown } from '../hooks/useCountdown'
 
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      [element: string]: any
+    }
+  }
+}
+
 interface Props {
   capsule: Capsule
   onDelete: () => void
@@ -24,7 +32,8 @@ function CountdownBadge({ target }: { target: string }) {
       <Clock size={11} className="text-[#e8a49c]" />
       <span className="font-mono">
         {r.days > 0 && `${r.days}д `}
-        {String(r.hours).padStart(2, '0')}г {String(r.minutes).padStart(2, '0')}хв {String(r.seconds).padStart(2, '0')}с
+        {String(r.hours).padStart(2, '0')}г {String(r.minutes).padStart(2, '0')}
+        хв {String(r.seconds).padStart(2, '0')}с
       </span>
     </div>
   )
@@ -42,17 +51,11 @@ export function CapsuleCard({ capsule, onDelete, onEdit, onView }: Props) {
         <div className="flex items-center justify-between mb-3.5">
           <span
             className={`timecapsule-badge rounded-full px-3 py-1 text-xs font-semibold ${
-              isLocked
-                ? 'badge-locked'
-                : isReady
-                ? 'badge-ready'
-                : 'badge-opened'
+              isLocked ? 'badge-locked' : isReady ? 'badge-ready' : 'badge-opened'
             }`}
           >
             {isLocked ? <Lock size={11} /> : isReady ? <Unlock size={11} /> : <Eye size={11} />}
-            <span>
-              {isLocked ? 'Запечатано' : isReady ? 'Готово' : 'Відкрито'}
-            </span>
+            <span>{isLocked ? 'Запечатано' : isReady ? 'Готово' : 'Відкрито'}</span>
           </span>
 
           <span className="text-xs text-[#7e6a65] flex items-center gap-1.5 font-medium">

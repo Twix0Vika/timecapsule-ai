@@ -1,0 +1,40 @@
+{
+  "name": "timecapsule",
+  "private": true,
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "cd backend && uv run dev",
+    "build": "npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "lint:py": "cd backend && uv run ruff check ../features/ app/ benchmarks/",
+    "format": "npm --prefix frontend run format",
+    "format:py": "cd backend && uv run ruff format ../features/ app/ benchmarks/",
+    "format:check": "npm --prefix frontend run format:check && cd backend && uv run ruff format --check ../features/ app/ benchmarks/",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "check": "npm run typecheck && npm run lint && npm run lint:py && npm run format:check",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.0",
+    "lint-staged": "^15.4.0"
+  },
+  "lint-staged": {
+    "frontend/src/**/*.{ts,tsx}": [
+      "frontend/node_modules/.bin/oxlint --fix",
+      "frontend/node_modules/.bin/prettier --write --config frontend/.prettierrc --ignore-path frontend/.prettierignore"
+    ],
+    "features/**/*.{ts,tsx}": [
+      "frontend/node_modules/.bin/oxlint --fix",
+      "frontend/node_modules/.bin/prettier --write --config frontend/.prettierrc --ignore-path frontend/.prettierignore"
+    ],
+    "features/**/*.py": [
+      "backend/.venv/bin/ruff check --config backend/pyproject.toml --fix",
+      "backend/.venv/bin/ruff format --config backend/pyproject.toml"
+    ],
+    "backend/app/**/*.py": [
+      "backend/.venv/bin/ruff check --config backend/pyproject.toml --fix",
+      "backend/.venv/bin/ruff format --config backend/pyproject.toml"
+    ]
+  }
+}
+

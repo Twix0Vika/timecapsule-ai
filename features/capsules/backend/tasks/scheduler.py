@@ -10,13 +10,11 @@ real Resend / SMTP call when ready).
 
 import asyncio
 import logging
-import smtplib
-from datetime import datetime, timezone
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+from datetime import UTC, datetime
 
 from app.utils.json_store import read_list_file, write_list_file
 from app.utils.paths import get_data_dir
+
 from features.capsules.backend.models import CapsuleInDb
 
 logger = logging.getLogger(__name__)
@@ -57,7 +55,7 @@ async def run_scheduler() -> None:
     while True:
         try:
             _check_and_notify()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.exception("[SCHEDULER] Error during notification check: %s", exc)
         await asyncio.sleep(POLL_INTERVAL_SECONDS)
 
@@ -68,22 +66,21 @@ def _check_and_notify() -> None:
         return
 
     capsules = read_list_file(path, CapsuleInDb)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     updated = False
 
     for capsule in capsules:
         target = capsule.target_datetime
         if target.tzinfo is None:
-            target = target.replace(tzinfo=timezone.utc)
+            target = target.replace(tzinfo=UTC)
 
         if target <= now and not capsule.email_sent:
             try:
                 send_notification(capsule)
                 capsule.email_sent = True
                 updated = True
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.error("[SCHEDULER] Failed to notify %s: %s", capsule.id, exc)
 
     if updated:
         write_list_file(path, capsules)
-

@@ -10,9 +10,7 @@ interface AuthState {
 }
 
 const initialState: AuthState = {
-  token: isDevAuthBypassEnabled
-    ? devMockCredentials.token
-    : localStorage.getItem('token'),
+  token: isDevAuthBypassEnabled ? devMockCredentials.token : localStorage.getItem('token'),
   user: isDevAuthBypassEnabled ? devMockCredentials.user : null,
 }
 
@@ -20,10 +18,7 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    setCredentials: (
-      state,
-      action: PayloadAction<{ user?: any; token: string }>
-    ) => {
+    setCredentials: (state, action: PayloadAction<{ user?: any; token: string }>) => {
       if (action.payload.user) state.user = action.payload.user
       state.token = action.payload.token
       localStorage.setItem('token', action.payload.token)

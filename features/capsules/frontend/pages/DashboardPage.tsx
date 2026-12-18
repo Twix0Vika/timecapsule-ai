@@ -1,77 +1,112 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import {
-  ArrowUpRight,
-  Calendar,
-  Clock,
-  Edit3,
-  Eye,
+  ArrowRight,
+  CalendarDays,
+  Clock3,
   FileImage,
-  Lock,
+  Image as ImageIcon,
+  LockKeyhole,
   LogOut,
   Plus,
-  Quote,
   Sparkles,
   Trash2,
-  Unlock,
-  X,
+  UnlockKeyhole,
 } from 'lucide-react'
 import { logout } from '@features/auth/frontend/api/authSlice'
 import { isDevAuthBypassEnabled } from '@features/auth/frontend/config'
-import {
-  useCreateCapsuleMutation,
-  useDeleteCapsuleMutation,
-  useListCapsulesQuery,
-} from '../api/capsulesApi'
+import { useCreateCapsuleMutation, useDeleteCapsuleMutation, useListCapsulesQuery } from '../api/capsulesApi'
+import type { Capsule } from '../api/types'
+import { AiPromptAssistant } from '../components/AiPromptAssistant'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+type DashboardTab = 'all' | 'locked' | 'unlocked'
+type SelectedPhoto = {
+  url: string
+  title: string
+  text: string | null
+}
 
 const getMediaUrl = (path?: string | null) => {
   if (!path) return ''
-  if (path.startsWith('http://') || path.startsWith('https://')) return path
+  if (/^https?:\/\//i.test(path)) return path
   return `http://localhost:8001/media/${path}`
 }
 
-const formatDate = (value: string) => {
-  try {
-    return new Intl.DateTimeFormat('uk-UA', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    }).format(new Date(value))
-  } catch {
-    return value
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat('uk-UA', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(value))
+
+function getApiErrorMessage(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('data' in error)) return null
+  const data = error.data
+  if (typeof data === 'string') return data
+  if (typeof data === 'object' && data !== null && 'detail' in data) {
+    return typeof data.detail === 'string' ? data.detail : null
   }
+  return null
 }
 
-function LiveCountdownBadge({ target }: { target: string }) {
+function CountdownBadge({ target }: { target: string }) {
   const [now, setNow] = useState(Date.now())
   const remaining = Math.max(0, new Date(target).getTime() - now)
-  const days = Math.floor(remaining / 86400000)
-  const hours = Math.floor((remaining % 86400000) / 3600000)
-  const minutes = Math.floor((remaining % 3600000) / 60000)
-  const seconds = Math.floor((remaining % 60000) / 1000)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
-  if (remaining <= 0) {
+  if (remaining === 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-        <Unlock size={11} /> Готово до відкриття
-      </span>
+      <Badge variant="success">
+        <UnlockKeyhole aria-hidden="true" size={12} />
+        Готово до відкриття
+      </Badge>
+    )
+  }
+
+  const days = Math.floor(remaining / 86_400_000)
+  const hours = Math.floor((remaining % 86_400_000) / 3_600_000)
+  const minutes = Math.floor((remaining % 3_600_000) / 60_000)
+  const seconds = Math.floor((remaining % 60_000) / 1000)
+
+  return (
+    <Badge variant="secondary" className="tabular-nums">
+      <Clock3 aria-hidden="true" size={12} />
+      {days > 0 && `${days}д `}
+      {String(hours).padStart(2, '0')}г {String(minutes).padStart(2, '0')}хв{' '}
+      {String(seconds).padStart(2, '0')}с
+    </Badge>
+  )
+}
+
+function CapsuleStatus({ status }: { status: Capsule['status'] }) {
+  if (status === 'locked') {
+    return (
+      <Badge variant="secondary">
+        <LockKeyhole aria-hidden="true" size={12} />
+        Запечатана
+      </Badge>
     )
   }
 
   return (
-    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#EADFD8] text-[#8c5346] shadow-xs">
-      <Clock size={11} className="text-[#e8a49c]" />
-      <span className="font-mono tracking-tight">
-        {days > 0 && `${days}д `}
-        {String(hours).padStart(2, '0')}г {String(minutes).padStart(2, '0')}хв {String(seconds).padStart(2, '0')}с
-      </span>
-    </div>
+    <Badge variant="success">
+      <UnlockKeyhole aria-hidden="true" size={12} />
+      {status === 'opened' ? 'Переглянута' : 'Готова'}
+    </Badge>
   )
 }
 
@@ -79,80 +114,113 @@ export function DashboardPage() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const { data: capsules = [], isLoading, error } = useListCapsulesQuery()
-  const [deleteCapsule] = useDeleteCapsuleMutation()
+  const [deleteCapsule, { isLoading: isDeleting }] = useDeleteCapsuleMutation()
   const [createCapsule, { isLoading: isCreating }] = useCreateCapsuleMutation()
 
-  const [activeTab, setActiveTab] = useState<'all' | 'locked' | 'unlocked'>('all')
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedPhoto, setSelectedPhoto] = useState<{ url: string; title: string; text?: string | null } | null>(null)
+  const [activeTab, setActiveTab] = useState<DashboardTab>('all')
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [selectedPhoto, setSelectedPhoto] = useState<SelectedPhoto | null>(null)
   const [title, setTitle] = useState('')
   const [target, setTarget] = useState('')
   const [text, setText] = useState('')
-  const [file, setFile] = useState<File | null>(null)
+  const [notifyEmail, setNotifyEmail] = useState('dev@example.com')
+  const [files, setFiles] = useState<File[]>([])
+  const [formError, setFormError] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const stats = useMemo(() => {
-    const total = capsules.length
-    const locked = capsules.filter((c) => c.status === 'locked').length
-    const ready = capsules.filter((c) => c.status === 'ready').length
-    const opened = capsules.filter((c) => c.status === 'opened').length
-    return { total, locked, ready, opened }
-  }, [capsules])
+  const stats = useMemo(
+    () => ({
+      total: capsules.length,
+      locked: capsules.filter((capsule) => capsule.status === 'locked').length,
+      ready: capsules.filter((capsule) => capsule.status === 'ready').length,
+      opened: capsules.filter((capsule) => capsule.status === 'opened').length,
+    }),
+    [capsules],
+  )
 
   const filteredCapsules = useMemo(() => {
-    if (activeTab === 'locked') return capsules.filter((c) => c.status === 'locked')
-    if (activeTab === 'unlocked') return capsules.filter((c) => c.status !== 'locked')
+    if (activeTab === 'locked') {
+      return capsules.filter((capsule) => capsule.status === 'locked')
+    }
+    if (activeTab === 'unlocked') {
+      return capsules.filter((capsule) => capsule.status !== 'locked')
+    }
     return capsules
-  }, [capsules, activeTab])
+  }, [activeTab, capsules])
 
-  // Collect all photos from unlocked/ready capsules for the rich memory stream
-  const memoryPhotos = useMemo(() => {
-    const items: { url: string; title: string; capsuleId: string; text?: string | null }[] = []
-    capsules.forEach((c) => {
-      if (c.status !== 'locked' && c.media_files && c.media_files.length > 0) {
-        c.media_files.forEach((url) => {
-          items.push({
-            url,
-            title: c.title,
-            capsuleId: c.id,
-            text: c.text,
-          })
-        })
-      }
-    })
-    return items
-  }, [capsules])
+  const memoryPhotos = useMemo(
+    () =>
+      capsules.flatMap((capsule) => {
+        if (capsule.status === 'locked') return []
+        return capsule.media_files.map((url) => ({
+          url,
+          title: capsule.title,
+          text: capsule.text,
+        }))
+      }),
+    [capsules],
+  )
 
-  const submitCapsule = async (event: FormEvent) => {
+  const resetForm = () => {
+    setTitle('')
+    setTarget('')
+    setText('')
+    setFiles([])
+    setFormError('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? [])
+    const totalBytes = selected.reduce((total, file) => total + file.size, 0)
+    if (totalBytes > MAX_UPLOAD_BYTES) {
+      setFormError('Загальний розмір файлів не може перевищувати 15 МБ.')
+      setFiles([])
+      event.target.value = ''
+      return
+    }
+    setFormError('')
+    setFiles(selected)
+  }
+
+  const submitCapsule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!title || !target) return
+    const unlockDate = new Date(target)
+    if (!Number.isFinite(unlockDate.getTime()) || unlockDate.getTime() <= Date.now()) {
+      setFormError('Оберіть коректну дату розблокування у майбутньому.')
+      return
+    }
+    if (!title.trim() || !notifyEmail.trim()) {
+      setFormError('Заповніть назву капсули та email для сповіщення.')
+      return
+    }
 
+    setFormError('')
     try {
       await createCapsule({
-        title,
-        target_datetime: new Date(target).toISOString(),
+        title: title.trim(),
+        target_datetime: unlockDate.toISOString(),
         text,
-        notify_email: 'dev@example.test',
-        files: file ? [file] : [],
+        notify_email: notifyEmail.trim(),
+        files,
       }).unwrap()
-
-      setTitle('')
-      setTarget('')
-      setText('')
-      setFile(null)
-      setIsModalOpen(false)
-    } catch (err: any) {
-      console.error('Failed to create capsule', err)
-      alert(err?.data?.detail || 'Не вдалося створити капсулу. Перевірте, чи дата розблокування у майбутньому.')
+      resetForm()
+      setIsCreateOpen(false)
+    } catch (submitError: unknown) {
+      setFormError(
+        getApiErrorMessage(submitError) ?? 'Не вдалося створити капсулу. Перевірте дані та спробуйте ще раз.',
+      )
     }
   }
 
-  const removeCapsule = async (id: string) => {
-    if (confirm('Ви впевнені, що хочете видалити цю капсулу часу? Цю дію неможливо скасувати.')) {
-      try {
-        await deleteCapsule(id).unwrap()
-      } catch (err) {
-        console.error('Failed to delete capsule', err)
-      }
+  const handleDelete = async (capsule: Capsule) => {
+    if (!window.confirm(`Видалити капсулу «${capsule.title}»? Цю дію неможливо скасувати.`)) {
+      return
+    }
+    try {
+      await deleteCapsule(capsule.id).unwrap()
+    } catch (deleteError: unknown) {
+      window.alert(getApiErrorMessage(deleteError) ?? 'Не вдалося видалити капсулу.')
     }
   }
 
@@ -161,594 +229,535 @@ export function DashboardPage() {
     navigate('/login')
   }
 
+  const tabs: { value: DashboardTab; label: string; count: number }[] = [
+    { value: 'all', label: 'Усі капсули', count: stats.total },
+    { value: 'locked', label: 'Запечатані', count: stats.locked },
+    { value: 'unlocked', label: 'Відкриті', count: stats.ready + stats.opened },
+  ]
+
   return (
-    <main className="timecapsule-shell min-h-screen pb-28">
-      {/* ── Top Navigation Bar (fixed 64px, full-width) ── */}
+    <main className="timecapsule-shell min-h-screen pb-16">
       <header className="timecapsule-header">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-5">
-          {/* Logo & Brand */}
-          <div className="flex items-center gap-3">
-            <div className="timecapsule-logo flex h-10 w-10 items-center justify-center rounded-full shadow-sm">
-              <Sparkles size={18} />
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="timecapsule-logo flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+              <Sparkles aria-hidden="true" size={18} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="editorial-heading text-lg font-bold leading-none tracking-tight">TimeCapsule</p>
-              <p className="text-[11px] font-medium text-[#7e6a65] mt-0.5">Скарбниця спогадів</p>
+              <p className="mt-1 truncate text-[11px] font-medium text-[#7e6a65]">Скарбниця спогадів</p>
             </div>
           </div>
 
-          {/* Section Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-full border border-[#EADFD8]">
-            <button
-              onClick={() => setActiveTab('all')}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === 'all'
-                  ? 'bg-white text-[#3d2c29] shadow-xs'
-                  : 'text-[#7e6a65] hover:text-[#3d2c29]'
-              }`}
-            >
-              Усі капсули ({stats.total})
-            </button>
-            <button
-              onClick={() => setActiveTab('locked')}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === 'locked'
-                  ? 'bg-white text-[#3d2c29] shadow-xs'
-                  : 'text-[#7e6a65] hover:text-[#3d2c29]'
-              }`}
-            >
-              Запечатані ({stats.locked})
-            </button>
-            <button
-              onClick={() => setActiveTab('unlocked')}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === 'unlocked'
-                  ? 'bg-white text-[#3d2c29] shadow-xs'
-                  : 'text-[#7e6a65] hover:text-[#3d2c29]'
-              }`}
-            >
-              Відкриті ({stats.ready + stats.opened})
-            </button>
+          <nav
+            aria-label="Фільтр капсул"
+            className="hidden items-center gap-1 rounded-full border border-[#EADFD8] bg-[#FAF7F2] p-1 md:flex"
+          >
+            {tabs.map((tab) => (
+              <Button
+                key={tab.value}
+                type="button"
+                variant={activeTab === tab.value ? 'secondary' : 'ghost'}
+                size="sm"
+                aria-pressed={activeTab === tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                className={
+                  activeTab === tab.value
+                    ? 'bg-white text-[#3d2c29] shadow-sm hover:bg-white'
+                    : 'text-[#7e6a65]'
+                }
+              >
+                {tab.label} <span className="text-[10px] opacity-70">{tab.count}</span>
+              </Button>
+            ))}
           </nav>
 
-          {/* Action Controls */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             {isDevAuthBypassEnabled && (
-              <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FBE8E6] text-[#8c5346] border border-[#EADFD8]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#e8a49c] animate-pulse" />
-                Dev Mode
-              </span>
+              <Badge variant="secondary" className="hidden lg:inline-flex">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#e8a49c]" />
+                Dev mode
+              </Badge>
             )}
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="timecapsule-primary flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold tracking-wide shadow-sm"
+            <Button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="timecapsule-primary rounded-full px-4"
             >
-              <Plus size={15} /> Нова капсула
-            </button>
-            <button
+              <Plus aria-hidden="true" size={15} />
+              <span className="hidden sm:inline">Нова капсула</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={handleLogout}
-              title="Sign out"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[#7e6a65] hover:text-[#3d2c29] hover:bg-white transition-all border border-transparent hover:border-[#EADFD8]"
+              aria-label="Вийти з облікового запису"
+              className="rounded-full text-[#7e6a65] hover:bg-white hover:text-[#3d2c29]"
             >
-              <LogOut size={15} />
-            </button>
+              <LogOut aria-hidden="true" size={15} />
+            </Button>
           </div>
         </div>
       </header>
 
-      {/* ── Hero Section (full-bleed, sits directly below the 64px fixed header) ── */}
-      <section className="bg-gradient-to-br from-[#FAF7F2] via-[#FFFDF9] to-[#FBE8E6] pt-16 pb-14 relative overflow-hidden">
-        {/* Ambient blush orb */}
-        <div className="absolute top-0 right-0 w-[28rem] h-[28rem] bg-radial from-[#FBE8E6]/60 to-transparent pointer-events-none blur-3xl -mr-24 -mt-12" />
-        <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 py-10">
-          {/* Category Kicker */}
-          <div className="inline-flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-widest text-[#8c5346] mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#e8a49c]" />
-            🌐 TimeCapsule · Скарбниця Спогадів · Digital Vault
-          </div>
-
-          {/* Giant Playfair Display Headline */}
-          <h1 className="editorial-heading text-5xl sm:text-6xl lg:text-7xl text-[#3d2c29] leading-tight max-w-3xl">
-            Збережи момент<br />
-            <span className="italic font-normal text-[#8c5346]">до того, як він стане спогадом.</span>
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#FAF7F2] via-[#FFFDF9] to-[#FBE8E6] pb-12 pt-24">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-[#FBE8E6]/60 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8">
+          <Badge variant="outline" className="mb-5 border-[#EADFD8] bg-white/70 uppercase tracking-[0.12em]">
+            <Sparkles aria-hidden="true" size={12} />
+            Скарбниця спогадів · Ваш особистий архів
+          </Badge>
+          <h1 className="editorial-heading max-w-4xl text-5xl leading-tight text-[#3d2c29] sm:text-6xl lg:text-7xl">
+            Збережи момент
+            <br />
+            <span className="font-normal italic text-[#8c5346]">до того, як він стане спогадом.</span>
           </h1>
-
-          {/* Description */}
-          <p className="mt-5 max-w-2xl text-base text-[#7e6a65] leading-relaxed">
-            Кожна капсула — це діалог із майбутнім. Запечатай свої найщиріші почуття, університетські миті,
-            подорожі та філософію життя із точними криптографічними замками часу.
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-[#7e6a65] sm:text-base">
+            Кожна капсула — це діалог із майбутнім. Запечатай свої найщиріші почуття, подорожі та важливі
+            миті, щоб повернутися до них у потрібний час.
           </p>
-
-          {/* Action Buttons */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="timecapsule-primary flex items-center gap-2 px-7 py-3 text-sm font-bold tracking-wide shadow-sm"
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="timecapsule-primary rounded-full px-6"
             >
-              <Plus size={16} /> Створити капсулу часу
-            </button>
-            <button
+              <Plus aria-hidden="true" size={16} />
+              Створити капсулу часу
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => setActiveTab('unlocked')}
-              className="px-6 py-3 rounded-full text-sm font-semibold text-[#7e6a65] bg-white/80 hover:bg-white hover:text-[#3d2c29] border border-[#EADFD8] shadow-sm transition-all"
+              className="timecapsule-secondary rounded-full px-5"
             >
-              Переглянути відкриті ({stats.ready + stats.opened})
-            </button>
+              Переглянути відкриті <ArrowRight aria-hidden="true" size={14} />
+            </Button>
           </div>
         </div>
       </section>
 
-      {/* ── Main Content Container (gallery, bento grid, etc.) ── */}
-      <section className="mx-auto max-w-7xl px-5 sm:px-8 pt-10">
+      <section className="mx-auto max-w-7xl space-y-8 px-5 pt-8 sm:px-8">
+        {isDevAuthBypassEnabled && (
+          <Badge variant="secondary" className="px-4 py-2 text-xs">
+            Development preview: local mock capsule data
+          </Badge>
+        )}
 
-        {/* ── Curated Memory Preview Row (Rich Horizontal Carousel with Unsplash Photos) ── */}
         {memoryPhotos.length > 0 && (
-          <div className="mb-10 rounded-3xl border border-[#EADFD8] bg-[#FFFDF9]/90 backdrop-blur-md p-6 shadow-sm">
-            <div className="flex items-start justify-between mb-4">
+          <Card className="bento-card overflow-hidden rounded-3xl border-[#EADFD8] bg-[#FFFDF9]/90 shadow-sm">
+            <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 p-5 sm:p-6">
               <div>
-                <h2 className="editorial-heading text-2xl tracking-tight text-[#3d2c29] leading-tight">
-                  Галерея збережених миттєвостей
-                </h2>
-                <p className="mt-1 text-sm text-[#7e6a65]">
-                  Справжні кадри, подорожі та живі емоції з відкритих капсул
-                </p>
+                <p className="editorial-kicker">Зібрані миттєвості</p>
+                <CardTitle className="editorial-heading mt-1 text-2xl text-[#3d2c29]">
+                  Галерея спогадів
+                </CardTitle>
+                <p className="mt-1 text-sm text-[#7e6a65]">Кадри з уже відкритих капсул</p>
               </div>
-              <span className="shrink-0 ml-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#8c5346] bg-[#FBE8E6] px-3.5 py-1.5 rounded-full border border-[#EADFD8]">
-                <FileImage size={12} />
+              <Badge variant="secondary" className="shrink-0">
+                <ImageIcon aria-hidden="true" size={12} />
                 {memoryPhotos.length} фото
-              </span>
-            </div>
-
-            <div className="memory-gallery-row">
+              </Badge>
+            </CardHeader>
+            <CardContent className="memory-gallery-row px-5 pb-5 sm:px-6 sm:pb-6">
               {memoryPhotos.map((photo, index) => (
-                <button
-                  key={`${photo.capsuleId}-${index}`}
+                <Button
+                  key={`${photo.title}-${index}`}
+                  type="button"
+                  variant="ghost"
                   onClick={() => setSelectedPhoto(photo)}
-                  className="memory-gallery-thumbnail group relative rounded-2xl overflow-hidden border border-[#EADFD8] bg-[#FAF7F2] cursor-pointer"
-                  title={photo.title}
+                  className="memory-gallery-thumbnail group relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-[#EADFD8] p-0"
+                  aria-label={`Переглянути фото: ${photo.title}`}
                 >
-                  {/* Photo with subtle zoom */}
                   <img
                     src={getMediaUrl(photo.url)}
                     alt={photo.title}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  {/* Dark gradient: always dimly visible, brightens fully on hover */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-50 group-hover:opacity-100 transition-opacity duration-300" />
-                  {/* Text overlay — sits above the gradient */}
-                  <div className="absolute bottom-0 left-0 right-0 p-3">
-                    <p className="text-sm font-semibold text-white drop-shadow-sm truncate leading-snug">
-                      {photo.title}
-                    </p>
-                    <span className="text-xs text-stone-300 font-medium mt-0.5 block tracking-wide">
-                      Натисніть для перегляду
-                    </span>
-                  </div>
-                </button>
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-5 text-left text-[11px] font-semibold text-white">
+                    {photo.title}
+                  </span>
+                </Button>
               ))}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         )}
 
-        {/* ── Status Messages ── */}
         {isLoading && (
-          <div className="py-24 text-center">
-            <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-[#e8a49c] border-t-transparent" />
-            <p className="text-sm font-medium text-[#7e6a65]">Відкриваємо вашу особисту скарбницю...</p>
-          </div>
+          <Card className="rounded-3xl border-[#EADFD8] bg-[#FFFDF9]/90">
+            <CardContent className="flex flex-col items-center py-16 text-center">
+              <div className="mb-4 h-9 w-9 animate-spin rounded-full border-2 border-[#e8a49c] border-t-transparent" />
+              <p className="text-sm text-[#7e6a65]">Відкриваємо вашу особисту скарбницю...</p>
+            </CardContent>
+          </Card>
         )}
 
         {error && (
-          <div className="mb-10 rounded-3xl border border-rose-200 bg-rose-50/80 p-6 text-center text-rose-800 shadow-sm">
-            <p className="font-semibold text-sm">Не вдалося з'єднатися із сервером капсул.</p>
-            <p className="text-xs mt-1 text-rose-600">Переконайтеся, що backend працює за адресою http://localhost:8001</p>
-          </div>
-        )}
-
-        {/* ── Empty State ── */}
-        {!isLoading && !error && filteredCapsules.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[#EADFD8] bg-[#FFFDF9] p-16 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FBE8E6] text-[#8c5346]">
-              <Sparkles size={28} />
-            </div>
-            <h2 className="editorial-heading text-2xl text-[#3d2c29]">У цій категорії поки порожньо</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#7e6a65] leading-relaxed">
-              Створіть нову капсулу часу: запишіть важливі думки, оберіть дату у майбутньому та додайте
-              улюблені атмосферні світлини.
-            </p>
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="timecapsule-primary mt-6 inline-flex items-center gap-2 px-6 py-3 text-xs font-bold uppercase tracking-wider shadow-sm"
-            >
-              <Plus size={16} /> Створити капсулу
-            </button>
-          </div>
-        )}
-
-        {/* ── Responsive Bento Grid Layout with Capsules & Philosophical Quote Cards ── */}
-        {!isLoading && filteredCapsules.length > 0 && (
-          <div className="bento-grid">
-            {/* Stat Card 1: Total Vault */}
-            <div className="bento-card bento-stat p-6 flex flex-col justify-between rounded-3xl border border-[#EADFD8] bg-[#FFFDF9] shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#7e6a65]">Загальний архів</span>
-                <span className="bento-sticker text-xs">спогади</span>
-              </div>
-              <div className="my-auto py-3">
-                <p className="text-5xl font-extrabold tracking-tight text-[#3d2c29]">{stats.total}</p>
-                <p className="text-xs text-[#7e6a65] mt-1 font-medium">капсул надійно збережено</p>
-              </div>
-              <div className="h-1.5 w-full bg-[#EADFD8]/60 rounded-full overflow-hidden">
-                <div className="h-full bg-[#e8a49c] rounded-full" style={{ width: '100%' }} />
-              </div>
-            </div>
-
-            {/* Stat Card 2: Time-Locked */}
-            <div className="bento-card bento-stat-highlight p-6 flex flex-col justify-between rounded-3xl border border-[#EADFD8] bg-gradient-to-br from-[#FFFDF9] to-[#FBE8E6] shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#8c5346]">Запечатано в часі</span>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-[#8c5346] px-2.5 py-0.5 rounded-full bg-white border border-[#EADFD8] shadow-2xs">
-                  <Lock size={10} /> Активні
-                </div>
-              </div>
-              <div className="my-auto py-3">
-                <p className="text-5xl font-extrabold tracking-tight text-[#8c5346]">{stats.locked}</p>
-                <p className="text-xs text-[#7e6a65] mt-1 font-medium">очікують призначеного дня</p>
-              </div>
-              <div className="h-1.5 w-full bg-[#EADFD8]/60 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#8c5346] rounded-full transition-all"
-                  style={{ width: `${stats.total > 0 ? (stats.locked / stats.total) * 100 : 0}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Stat Card 3: Ready & Opened */}
-            <div className="bento-card p-6 flex flex-col justify-between rounded-3xl border border-[#EADFD8] bg-[#FFFDF9] shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#7e6a65]">Відкрито</span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <Unlock size={10} /> Доступні
-                </span>
-              </div>
-              <div className="my-auto py-3">
-                <p className="text-5xl font-extrabold tracking-tight text-[#3d2c29]">{stats.ready + stats.opened}</p>
-                <p className="text-xs text-[#7e6a65] mt-1 font-medium">готових до читання та перегляду</p>
-              </div>
-              <div className="h-1.5 w-full bg-[#EADFD8]/60 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full"
-                  style={{ width: `${stats.total > 0 ? ((stats.ready + stats.opened) / stats.total) * 100 : 0}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Bento Quick Action: Create New Memory */}
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="bento-card bento-cta p-6 flex flex-col justify-between text-left group cursor-pointer rounded-3xl"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-wider uppercase opacity-95">Швидка дія</span>
-                <div className="h-8 w-8 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center text-white transition-transform group-hover:rotate-45">
-                  <ArrowUpRight size={17} />
-                </div>
-              </div>
-              <div className="my-auto py-2">
-                <h3 className="editorial-heading text-2xl font-bold leading-tight text-white">Запечатати новий спогад</h3>
-                <p className="text-xs opacity-90 mt-1 font-medium text-white/90">Лист, світлини та майбутня дата</p>
-              </div>
-              <span className="text-xs font-semibold underline underline-offset-4 text-white">Відкрити форму →</span>
-            </button>
-
-            {/* ── Philosophical Quote Card 1 (Caveat Script & Playfair Display) ── */}
-            <div className="bento-card p-6 flex flex-col justify-between rounded-3xl border border-[#EADFD8] bg-gradient-to-br from-[#FFFDF9] via-[#FAF7F2] to-[#FBE8E6] shadow-sm relative overflow-hidden bento-span-2">
-              <div className="flex items-center justify-between mb-2">
-                <span className="editorial-kicker text-sm">Філософія пам'яті</span>
-                <Quote size={20} className="text-[#e8a49c] opacity-60" />
-              </div>
-              <blockquote className="my-auto py-2">
-                <p className="editorial-heading text-xl sm:text-2xl text-[#3d2c29] italic leading-relaxed">
-                  «Пам'ять — це єдиний рай, з якого нас неможливо вигнати. Кожен запечатаний рядок оживе знову.»
-                </p>
-              </blockquote>
-              <div className="pt-3 border-t border-[#EADFD8]/60 flex items-center justify-between text-xs text-[#7e6a65]">
-                <span className="script-accent text-base text-[#8c5346]">TimeCapsule • Діалог із майбутнім</span>
-                <span className="font-medium">— Жан Поль</span>
-              </div>
-            </div>
-
-            {/* ── Dynamic Capsule Bento Cards ── */}
-            {filteredCapsules.map((capsule, index) => {
-              const isLocked = capsule.status === 'locked'
-              const isReady = capsule.status === 'ready'
-              const isOpened = capsule.status === 'opened'
-              const isSpan2 = (index + 1) % 4 === 0
-
-              return (
-                <article
-                  key={capsule.id}
-                  className={`bento-card timecapsule-card rounded-3xl border border-[#EADFD8] bg-[#FFFDF9] p-5 flex flex-col justify-between shadow-sm transition-all duration-300 hover:scale-[1.01] hover:shadow-md ${
-                    isSpan2 ? 'bento-span-2' : ''
-                  }`}
-                >
-                  <div>
-                    {/* Visual Media Header: Multi-photo preview or main image frame */}
-                    <div className="capsule-card-media-wrapper aspect-[16/9] w-full rounded-2xl overflow-hidden mb-4 relative bg-[#FAF7F2] border border-[#EADFD8]/60">
-                      {capsule.media_files.length > 0 ? (
-                        <div className="relative w-full h-full">
-                          <img
-                            src={getMediaUrl(capsule.media_files[0])}
-                            alt={capsule.title}
-                            className={`w-full h-full object-cover transition-transform duration-500 hover:scale-[1.04] ${
-                              isLocked ? 'blur-md opacity-80' : ''
-                            }`}
-                          />
-                          {/* Multi-photo mini gallery inset for opened capsules */}
-                          {!isLocked && capsule.media_files.length > 1 && (
-                            <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 p-1 bg-black/40 backdrop-blur-md rounded-xl">
-                              {capsule.media_files.slice(0, 3).map((img, idx) => (
-                                <img
-                                  key={idx}
-                                  src={getMediaUrl(img)}
-                                  alt={`Thumb ${idx + 1}`}
-                                  className="h-7 w-7 rounded-lg object-cover border border-white/60 shadow-xs"
-                                />
-                              ))}
-                              {capsule.media_files.length > 3 && (
-                                <span className="text-[10px] font-bold text-white px-1.5">
-                                  +{capsule.media_files.length - 3}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-[#a4918c] bg-gradient-to-br from-[#FAF7F2] to-[#FBE8E6]">
-                          <Sparkles size={28} />
-                        </div>
-                      )}
-
-                      {/* Status Tag on Media */}
-                      <div className="absolute top-3 left-3">
-                        <span
-                          className={`timecapsule-badge rounded-full px-3 py-1 text-xs font-semibold ${
-                            isLocked
-                              ? 'badge-locked'
-                              : isReady
-                              ? 'badge-ready'
-                              : 'badge-opened'
-                          }`}
-                        >
-                          {isLocked ? <Lock size={11} /> : isReady ? <Unlock size={11} /> : <Eye size={11} />}
-                          <span className="capitalize">
-                            {isLocked ? 'Запечатано' : isReady ? 'Готово' : 'Відкрито'}
-                          </span>
-                        </span>
-                      </div>
-
-                      {/* Total Photos Badge */}
-                      {capsule.media_files.length > 0 && (
-                        <div className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm flex items-center gap-1">
-                          <FileImage size={11} />
-                          <span>{capsule.media_files.length}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Capsule Meta */}
-                    <h3 className="editorial-heading text-xl text-[#3d2c29] font-bold line-clamp-1">
-                      {capsule.title}
-                    </h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#7e6a65]">
-                      <Calendar size={13} className="text-[#e8a49c]" />
-                      <span>{isLocked ? 'Розблокування:' : 'Дата:'} {formatDate(capsule.target_datetime)}</span>
-                    </p>
-
-                    {/* Letter Preview for Unlocked Capsules */}
-                    {!isLocked && capsule.text && (
-                      <p className="mt-2 text-xs text-[#7e6a65] line-clamp-2 italic leading-relaxed">
-                        &ldquo;{capsule.text}&rdquo;
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Actions & Live Countdown */}
-                  <div className="mt-5 pt-3.5 border-t border-[#EADFD8]/60 flex items-center justify-between gap-2">
-                    {isLocked ? (
-                      <LiveCountdownBadge target={capsule.target_datetime} />
-                    ) : (
-                      <button
-                        onClick={() => navigate(`/capsule/${capsule.id}`)}
-                        className="timecapsule-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold shadow-xs"
-                      >
-                        <Unlock size={13} /> {isOpened ? 'Читати спогад' : 'Відкрити'}
-                      </button>
-                    )}
-
-                    <div className="flex items-center gap-1.5">
-                      {isLocked && (
-                        <button
-                          onClick={() => navigate(`/edit/${capsule.id}`)}
-                          title="Редагувати капсулу"
-                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#7e6a65] hover:text-[#3d2c29] hover:bg-[#FAF7F2] rounded-full border border-transparent hover:border-[#EADFD8] transition-all"
-                        >
-                          <Edit3 size={12} /> Редагувати
-                        </button>
-                      )}
-                      <button
-                        onClick={() => removeCapsule(capsule.id)}
-                        title="Видалити капсулу"
-                        className="p-1.5 text-[#a4918c] hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
-
-            {/* ── Philosophical Quote Card 2 (Inspirational Reflection) ── */}
-            <div className="bento-card p-6 flex flex-col justify-between rounded-3xl border border-[#EADFD8] bg-[#FFFDF9] shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#7e6a65]">Роздуми</span>
-                <span className="bento-sticker text-xs">цінність</span>
-              </div>
-              <blockquote className="my-auto py-2">
-                <p className="script-accent text-2xl text-[#8c5346] leading-snug">
-                  «Майбутнє належить тим, хто пам'ятає красу минулого і сміливо дивиться вперед.»
-                </p>
-              </blockquote>
-              <p className="text-[11px] text-[#a4918c] font-medium pt-2 border-t border-[#EADFD8]/50">
-                Запечатано з любов'ю у TimeCapsule
+          <Card className="rounded-3xl border-rose-200 bg-rose-50/80">
+            <CardContent className="p-6 text-center text-rose-800">
+              <p className="font-semibold">Не вдалося з’єднатися із сервером капсул.</p>
+              <p className="mt-1 text-xs text-rose-700">
+                Переконайтеся, що backend працює за адресою http://localhost:8001
               </p>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         )}
-      </section>
 
-      {/* ── Modern Create Capsule Modal ── */}
-      {isModalOpen && (
-        <div className="timecapsule-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={submitCapsule}
-            className="timecapsule-modal w-full max-w-lg rounded-3xl p-8 relative overflow-hidden bg-[#FFFDF9] border border-[#EADFD8] shadow-xl"
-          >
-            {/* Modal Header */}
-            <div className="mb-6 flex items-start justify-between">
-              <div>
-                <span className="editorial-kicker text-sm">Нова капсула часу</span>
-                <h2 className="editorial-heading text-2xl font-bold text-[#3d2c29] mt-0.5">
-                  Створити капсулу
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="rounded-full p-2 text-[#7e6a65] hover:bg-[#FAF7F2] transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Form Fields */}
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#7e6a65] mb-1.5">
-                  Назва капсули *
-                </label>
-                <input
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="напр., Подорож до Карпат або Лист собі"
-                  className="timecapsule-field w-full rounded-2xl px-4 py-2.5 text-sm outline-none border border-[#EADFD8] bg-white font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#7e6a65] mb-1.5">
-                  Дата та час розблокування *
-                </label>
-                <input
-                  required
-                  type="datetime-local"
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                  min={new Date(Date.now() + 60000).toISOString().slice(0, 16)}
-                  className="timecapsule-field w-full rounded-2xl px-4 py-2.5 text-sm outline-none border border-[#EADFD8] bg-white font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#7e6a65] mb-1.5">
-                  Лист / Текст спогаду
-                </label>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Напишіть усе, що хочете передати собі у майбутнє..."
-                  rows={4}
-                  className="timecapsule-field w-full resize-none rounded-2xl px-4 py-2.5 text-sm outline-none border border-[#EADFD8] bg-white font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#7e6a65] mb-1.5">
-                  Додати медіа <span className="text-[#a4918c] font-normal lowercase">(до 15 МБ)</span>
-                </label>
-                <label className="timecapsule-dropzone flex cursor-pointer items-center gap-3 rounded-2xl p-4 text-sm text-[#7e6a65] bg-[#FBE8E6]/40 border border-dashed border-[#EADFD8]">
-                  <FileImage size={20} className="text-[#e8a49c]" />
-                  <span className="truncate">{file ? file.name : 'Обрати фотографії чи документи'}</span>
-                  <input
-                    type="file"
-                    accept="image/*,video/*,.pdf"
-                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Modal Actions */}
-            <div className="mt-8 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="px-5 py-2.5 text-xs font-semibold text-[#7e6a65] hover:text-[#3d2c29] rounded-full"
-              >
-                Скасувати
-              </button>
-              <button
-                disabled={isCreating}
-                type="submit"
-                className="timecapsule-primary px-6 py-2.5 text-xs font-bold uppercase tracking-wider disabled:opacity-50 shadow-sm"
-              >
-                {isCreating ? 'Запечатування...' : 'Запечатати 🔒'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ── Modern Photo Lightbox Modal ── */}
-      {selectedPhoto && (
-        <div
-          className="timecapsule-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <div
-            className="timecapsule-modal relative max-h-[90vh] max-w-2xl w-full overflow-hidden rounded-3xl bg-[#FFFDF9] border border-[#EADFD8] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setSelectedPhoto(null)}
-              className="absolute right-4 top-4 z-10 rounded-full bg-white/90 backdrop-blur-sm p-2 text-[#3d2c29] hover:bg-white shadow-sm border border-[#EADFD8]"
-            >
-              <X size={18} />
-            </button>
-
-            <div className="max-h-[55vh] overflow-hidden bg-[#FAF7F2] flex items-center justify-center">
-              <img
-                src={getMediaUrl(selectedPhoto.url)}
-                alt={selectedPhoto.title}
-                className="max-h-[55vh] w-auto object-contain rounded-t-2xl"
+        {!isLoading && !error && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <StatCard
+                label="Загальний архів"
+                value={stats.total}
+                icon={<Sparkles aria-hidden="true" size={17} />}
+              />
+              <StatCard
+                label="Запечатано в часі"
+                value={stats.locked}
+                icon={<LockKeyhole aria-hidden="true" size={17} />}
+              />
+              <StatCard
+                label="Готові до перегляду"
+                value={stats.ready + stats.opened}
+                icon={<UnlockKeyhole aria-hidden="true" size={17} />}
               />
             </div>
 
-            <div className="p-7">
-              <span className="editorial-kicker text-sm">Збережений момент</span>
-              <h2 className="editorial-heading text-2xl font-bold text-[#3d2c29] mt-1">{selectedPhoto.title}</h2>
-              {selectedPhoto.text && (
-                <p className="mt-3 text-sm text-[#7e6a65] leading-relaxed whitespace-pre-wrap italic">
-                  &ldquo;{selectedPhoto.text}&rdquo;
-                </p>
-              )}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="editorial-kicker">Ваші історії</p>
+                <h2 className="editorial-heading mt-1 text-3xl text-[#3d2c29]">Капсули часу</h2>
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Фільтр капсул">
+                {tabs.map((tab) => (
+                  <Button
+                    key={tab.value}
+                    type="button"
+                    size="sm"
+                    variant={activeTab === tab.value ? 'secondary' : 'outline'}
+                    aria-pressed={activeTab === tab.value}
+                    onClick={() => setActiveTab(tab.value)}
+                    className="rounded-full"
+                  >
+                    {tab.label} ({tab.count})
+                  </Button>
+                ))}
+              </div>
             </div>
+
+            {filteredCapsules.length === 0 ? (
+              <Card className="rounded-3xl border-dashed border-[#EADFD8] bg-[#FFFDF9]/90">
+                <CardContent className="flex flex-col items-center px-6 py-14 text-center">
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FBE8E6] text-[#8c5346]">
+                    <Sparkles aria-hidden="true" size={26} />
+                  </div>
+                  <h3 className="editorial-heading text-2xl text-[#3d2c29]">Тут поки немає капсул</h3>
+                  <p className="mt-2 max-w-md text-sm leading-6 text-[#7e6a65]">
+                    Створіть капсулу часу, додайте важливі думки чи світлини та оберіть день, коли захочете їх
+                    відкрити.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => setIsCreateOpen(true)}
+                    className="timecapsule-primary mt-5 rounded-full px-5"
+                  >
+                    <Plus aria-hidden="true" size={15} /> Створити капсулу
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {filteredCapsules.map((capsule) => (
+                  <CapsuleCard
+                    key={capsule.id}
+                    capsule={capsule}
+                    onDelete={() => void handleDelete(capsule)}
+                    onEdit={() => navigate(`/edit/${capsule.id}`)}
+                    onOpen={() => navigate(`/capsule/${capsule.id}`)}
+                    isDeleting={isDeleting}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <Dialog
+        open={isCreateOpen}
+        onOpenChange={(open) => {
+          setIsCreateOpen(open)
+          if (!open) resetForm()
+        }}
+      >
+        <DialogContent className="timecapsule-modal max-h-[90vh] max-w-xl overflow-y-auto rounded-3xl border-[#EADFD8] bg-[#FFFDF9] p-6 text-[#3d2c29] sm:p-8">
+          <DialogHeader className="space-y-2 text-left">
+            <p className="editorial-kicker">Нова капсула часу</p>
+            <DialogTitle className="editorial-heading text-3xl text-[#3d2c29]">Запечатати спогад</DialogTitle>
+            <DialogDescription className="text-sm leading-6 text-[#7e6a65]">
+              Збережіть думки, фотографії та важливі миті до обраного дня.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitCapsule} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="capsule-title">Назва капсули *</Label>
+              <Input
+                id="capsule-title"
+                required
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Наприклад, Подорож до Карпат"
+                className="timecapsule-field h-11 rounded-xl border-[#EADFD8] bg-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="capsule-target">Дата та час розблокування *</Label>
+              <Input
+                id="capsule-target"
+                required
+                type="datetime-local"
+                value={target}
+                onChange={(event) => setTarget(event.target.value)}
+                min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
+                className="timecapsule-field h-11 rounded-xl border-[#EADFD8] bg-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="capsule-email">Email для сповіщення *</Label>
+              <Input
+                id="capsule-email"
+                required
+                type="email"
+                value={notifyEmail}
+                onChange={(event) => setNotifyEmail(event.target.value)}
+                placeholder="you@example.com"
+                className="timecapsule-field h-11 rounded-xl border-[#EADFD8] bg-white"
+              />
+            </div>
+            <AiPromptAssistant
+              capsuleTitle={title}
+              unlockDate={target}
+              onAppendText={(snippet) =>
+                setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${snippet}` : snippet))
+              }
+            />
+            <div className="space-y-2">
+              <Label htmlFor="capsule-text">Лист або текст спогаду</Label>
+              <Textarea
+                id="capsule-text"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Що ви хочете передати собі у майбутнє?"
+                rows={4}
+                className="timecapsule-field resize-y rounded-xl border-[#EADFD8] bg-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="capsule-files">Фотографії та документи (до 15 МБ)</Label>
+              <Input
+                ref={fileInputRef}
+                id="capsule-files"
+                type="file"
+                multiple
+                accept="image/*,video/*,.pdf"
+                onChange={handleFileChange}
+                className="timecapsule-field h-auto cursor-pointer rounded-xl border-dashed border-[#d9b9b1] bg-[#FBE8E6]/40 py-3 file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#8c5346]"
+              />
+              {files.length > 0 && <p className="text-xs text-[#7e6a65]">{files.length} файл(ів) вибрано</p>}
+            </div>
+
+            {formError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+              >
+                {formError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCreateOpen(false)}
+                className="rounded-full"
+              >
+                Скасувати
+              </Button>
+              <Button type="submit" disabled={isCreating} className="timecapsule-primary rounded-full px-5">
+                <LockKeyhole aria-hidden="true" size={14} />
+                {isCreating ? 'Запечатування...' : 'Запечатати капсулу'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={selectedPhoto !== null} onOpenChange={(open) => !open && setSelectedPhoto(null)}>
+        <DialogContent className="timecapsule-modal max-h-[90vh] max-w-3xl overflow-y-auto rounded-3xl border-[#EADFD8] bg-[#FFFDF9] p-0 text-[#3d2c29]">
+          {selectedPhoto && (
+            <>
+              <div className="flex max-h-[60vh] items-center justify-center overflow-hidden bg-[#FAF7F2]">
+                <img
+                  src={getMediaUrl(selectedPhoto.url)}
+                  alt={selectedPhoto.title}
+                  className="max-h-[60vh] max-w-full object-contain"
+                />
+              </div>
+              <div className="p-6 sm:p-8">
+                <p className="editorial-kicker">Збережений момент</p>
+                <DialogTitle className="editorial-heading mt-1 text-2xl text-[#3d2c29]">
+                  {selectedPhoto.title}
+                </DialogTitle>
+                {selectedPhoto.text && (
+                  <DialogDescription className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#7e6a65]">
+                    {selectedPhoto.text}
+                  </DialogDescription>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <footer className="mx-auto mt-14 flex max-w-7xl items-center justify-between px-5 text-xs text-[#a4918c] sm:px-8">
+        <span>TimeCapsule · Діалог із майбутнім</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          className="rounded-full text-[#806b65]"
+        >
+          <LogOut aria-hidden="true" size={13} /> Вийти
+        </Button>
+      </footer>
+    </main>
+  )
+}
+
+function StatCard({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
+  return (
+    <Card className="bento-card rounded-3xl border-[#EADFD8] bg-[#FFFDF9]/90 shadow-sm">
+      <CardContent className="flex items-center justify-between gap-4 p-5">
+        <div>
+          <p className="text-xs font-semibold text-[#7e6a65]">{label}</p>
+          <p className="editorial-heading mt-1 text-4xl text-[#3d2c29]">{value}</p>
+        </div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FBE8E6] text-[#9b625c]">
+          {icon}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function CapsuleCard({
+  capsule,
+  onDelete,
+  onEdit,
+  onOpen,
+  isDeleting,
+}: {
+  capsule: Capsule
+  onDelete: () => void
+  onEdit: () => void
+  onOpen: () => void
+  isDeleting: boolean
+}) {
+  const isLocked = capsule.status === 'locked'
+  const mediaUrl = !isLocked ? getMediaUrl(capsule.media_files[0]) : ''
+
+  return (
+    <Card className="bento-card timecapsule-card overflow-hidden rounded-3xl border-[#EADFD8] bg-[#FFFDF9]/90 shadow-sm">
+      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-5 pb-3">
+        <div className="min-w-0">
+          <CardTitle className="editorial-heading line-clamp-2 text-xl leading-snug text-[#3d2c29]">
+            {capsule.title}
+          </CardTitle>
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-[#7e6a65]">
+            <CalendarDays aria-hidden="true" size={13} className="text-[#c27f76]" />
+            {formatDate(capsule.target_datetime)}
+          </p>
+        </div>
+        <CapsuleStatus status={capsule.status} />
+      </CardHeader>
+
+      <CardContent className="flex flex-1 flex-col px-5 pb-5 pt-0">
+        <div className="mb-4 flex min-h-28 items-center gap-4 rounded-2xl border border-[#EADFD8] bg-gradient-to-br from-[#FAF7F2] to-[#FBE8E6]/60 p-3">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-[#EADFD8] bg-white">
+            {mediaUrl ? (
+              <img src={mediaUrl} alt={capsule.title} loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center text-[#c18c85]">
+                {isLocked ? (
+                  <LockKeyhole aria-hidden="true" size={24} />
+                ) : (
+                  <FileImage aria-hidden="true" size={24} />
+                )}
+              </div>
+            )}
+            {capsule.media_files.length > 0 && !isLocked && (
+              <Badge
+                variant="outline"
+                className="absolute bottom-1 right-1 border-white/70 bg-white/90 px-1.5 py-0.5 text-[10px]"
+              >
+                <FileImage aria-hidden="true" size={10} />
+                {capsule.media_files.length}
+              </Badge>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            {isLocked ? (
+              <>
+                <p className="text-xs font-medium text-[#7e6a65]">Відкриється</p>
+                <p className="editorial-heading mt-1 text-lg leading-snug text-[#3d2c29]">
+                  {formatDate(capsule.target_datetime)}
+                </p>
+                <CountdownBadge target={capsule.target_datetime} />
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-medium text-[#7e6a65]">Збережений спогад</p>
+                <p className="mt-1 line-clamp-3 text-xs leading-5 text-[#806b65]">
+                  {capsule.text || 'Капсула готова до перегляду.'}
+                </p>
+              </>
+            )}
           </div>
         </div>
-      )}
-    </main>
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#EADFD8]/70 pt-3">
+          {isLocked ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onEdit}
+              className="rounded-full border-[#EADFD8] text-[#7e6a65]"
+            >
+              <UnlockKeyhole aria-hidden="true" size={13} /> Редагувати
+            </Button>
+          ) : (
+            <Button type="button" onClick={onOpen} size="sm" className="timecapsule-primary rounded-full">
+              <UnlockKeyhole aria-hidden="true" size={13} /> Відкрити
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            disabled={isDeleting}
+            aria-label={`Видалити капсулу ${capsule.title}`}
+            className="h-8 w-8 rounded-full text-[#a4918c] hover:bg-rose-50 hover:text-rose-700"
+          >
+            <Trash2 aria-hidden="true" size={14} />
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   )
 }

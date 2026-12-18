@@ -20,3 +20,16 @@ export interface CreateCapsulePayload {
 
 export type UpdateCapsulePayload = CreateCapsulePayload & { id: string }
 
+export type PromptTone = 'reflective' | 'inspiring' | 'nostalgic'
+
+export interface GeneratePromptPayload {
+  topic: string
+  tags?: string[]
+  unlock_date?: string
+  tone?: PromptTone
+}
+
+export interface GeneratePromptResponse {
+  prompt_questions: string[]
+  draft_letter: string
+}

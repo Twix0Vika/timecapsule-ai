@@ -11,7 +11,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@features/*": ["../features/*"]
+      "@features/*": ["../features/*"],
+      "*": ["./node_modules/@types/*", "./node_modules/*"]
     },
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

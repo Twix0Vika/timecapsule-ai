@@ -1,5 +1,5 @@
-import sys
 import asyncio
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,10 +9,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from app.utils.paths import get_data_dir
 from features.auth.backend.routers import router as auth_router
 from features.capsules.backend.routers import router as capsules_router
 from features.capsules.backend.tasks.scheduler import run_scheduler
-from app.utils.paths import get_data_dir
 
 
 @asynccontextmanager

@@ -1,7 +1,6 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 from fastapi import HTTPException, status
 
@@ -9,14 +8,14 @@ from .models import CapsuleCreate, CapsuleInDb, CapsuleResponse, CapsuleUpdate
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _compute_status(capsule: CapsuleInDb) -> str:
     target = capsule.target_datetime
     # Normalize to UTC-aware
     if target.tzinfo is None:
-        target = target.replace(tzinfo=timezone.utc)
+        target = target.replace(tzinfo=UTC)
     if _now() < target:
         return "locked"
     if capsule.is_opened:
@@ -69,7 +68,7 @@ class CapsuleService:
     ) -> CapsuleResponse:
         target = data.target_datetime
         if target.tzinfo is None:
-            target = target.replace(tzinfo=timezone.utc)
+            target = target.replace(tzinfo=UTC)
         if target <= _now():
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -112,7 +111,7 @@ class CapsuleService:
 
         target = data.target_datetime
         if target.tzinfo is None:
-            target = target.replace(tzinfo=timezone.utc)
+            target = target.replace(tzinfo=UTC)
         if target <= _now():
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -161,4 +160,3 @@ class CapsuleService:
                 detail="Capsule not found",
             )
         return capsule
-

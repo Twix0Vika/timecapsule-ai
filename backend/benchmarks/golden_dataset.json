@@ -1,0 +1,155 @@
+[
+  {
+    "id": "grad-reflective",
+    "description": "University graduation & friendships (reflective)",
+    "input": {
+      "topic": "Випускний в університеті та прощання з гуртожитком",
+      "tags": ["університет", "друзі", "молодість"],
+      "unlock_date": "2029-06-15",
+      "tone": "reflective"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["університ", "випуск", "друз", "гуртожит"]
+    }
+  },
+  {
+    "id": "carpathians-nostalgic",
+    "description": "Mountain hiking trip to Carpathians (nostalgic)",
+    "input": {
+      "topic": "Світанок на Говерлі та вечір біля вогнища в Карпатах",
+      "tags": ["гори", "карпати", "подорож", "природа"],
+      "unlock_date": "2028-08-01",
+      "tone": "nostalgic"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["карпат", "говерл", "гор", "світан", "вогнищ"]
+    }
+  },
+  {
+    "id": "career-inspiring",
+    "description": "First job in tech & future ambitions (inspiring)",
+    "input": {
+      "topic": "Перша робота розробником і великі професійні мрії",
+      "tags": ["кар'єра", "розвиток", "технології"],
+      "unlock_date": "2030-01-10",
+      "tone": "inspiring"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["робот", "кар'єр", "мрі", "розвит", "професі"]
+    }
+  },
+  {
+    "id": "edge-short-topic",
+    "description": "Edge case: very short single-word topic with no tags",
+    "input": {
+      "topic": "Літо",
+      "tags": [],
+      "unlock_date": "2027-09-01",
+      "tone": "nostalgic"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 150,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["літ", "тепл", "сонц", "спогад"]
+    }
+  },
+  {
+    "id": "edge-many-tags",
+    "description": "Edge case: multiple tags (5 tags) family traditions",
+    "input": {
+      "topic": "Різдвяна вечеря з рідними",
+      "tags": ["сім'я", "дім", "традиції", "тепло", "різдво"],
+      "unlock_date": "2028-12-25",
+      "tone": "reflective"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["сім", "рідн", "різдв", "дім", "традиц"]
+    }
+  },
+  {
+    "id": "future-10-years",
+    "description": "Long-horizon 10-year letter to future self",
+    "input": {
+      "topic": "Лист собі через 10 років: ким я хочу стати",
+      "tags": ["майбутнє", "цінності", "життя"],
+      "unlock_date": "2036-12-07",
+      "tone": "inspiring"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["рок", "майбутн", "цінност", "житт"]
+    }
+  },
+  {
+    "id": "lviv-retro-weekend",
+    "description": "Cozy coffee & film photography weekend in Lviv",
+    "input": {
+      "topic": "Ретро-вікенд у Львові з плівковим фотоапаратом і кавою",
+      "tags": ["львів", "кава", "плівка", "архітектура"],
+      "unlock_date": "2027-10-15",
+      "tone": "nostalgic"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["льв", "кав", "плівк", "фото"]
+    }
+  },
+  {
+    "id": "resilience-reflective",
+    "description": "Overcoming a difficult year and personal growth",
+    "input": {
+      "topic": "Складний рік, який навчив мене стійкості та вдячності",
+      "tags": ["стійкість", "вдячність", "досвід"],
+      "unlock_date": "2028-05-01",
+      "tone": "reflective"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["стійк", "вдячн", "досвід", "рік", "сил"]
+    }
+  },
+  {
+    "id": "creative-music-book",
+    "description": "Creative goal: finishing a novel & learning guitar",
+    "input": {
+      "topic": "Написати власну книгу та навчитися грати на гітарі",
+      "tags": ["творчість", "музика", "книга"],
+      "unlock_date": "2030-06-01",
+      "tone": "inspiring"
+    },
+    "expected": {
+      "language": "uk",
+      "question_count": 3,
+      "min_draft_chars": 180,
+      "max_draft_chars": 3000,
+      "relevance_keywords": ["книг", "гітар", "музик", "творч"]
+    }
+  }
+]

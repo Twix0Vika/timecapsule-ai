@@ -12,9 +12,7 @@ export const store = configureStore({
     [capsulesApi.reducerPath]: capsulesApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware()
-      .concat(authApi.middleware)
-      .concat(capsulesApi.middleware),
+    getDefaultMiddleware().concat(authApi.middleware).concat(capsulesApi.middleware),
 })
 
 export type RootState = ReturnType<typeof store.getState>

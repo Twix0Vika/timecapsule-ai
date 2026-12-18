@@ -1,2 +1,107 @@
-[]
-
+[
+  {
+    "title": "\u041b\u0456\u0442\u043d\u0456 \u0441\u043f\u043e\u0433\u0430\u0434\u0438 '25",
+    "target_datetime": "2025-08-25T18:00:00Z",
+    "text": "\u0422\u0435\u043f\u043b\u0456 \u0432\u0435\u0447\u043e\u0440\u0438 \u043d\u0430 \u0443\u0437\u0431\u0435\u0440\u0435\u0436\u0436\u0456, \u0441\u043c\u0430\u043a \u0441\u0432\u0456\u0436\u043e\u0433\u043e \u0456\u043d\u0436\u0438\u0440\u0443 \u0442\u0430 \u043d\u0435\u0441\u043a\u0456\u043d\u0447\u0435\u043d\u043d\u0456 \u0440\u043e\u0437\u043c\u043e\u0432\u0438 \u043f\u0456\u0434 \u0437\u043e\u0440\u044f\u043d\u0438\u043c \u043d\u0435\u0431\u043e\u043c. \u041d\u0435\u0445\u0430\u0439 \u0446\u0435\u0439 \u0441\u043f\u043e\u043a\u0456\u0439 \u043d\u0430\u0434\u0438\u0445\u0430\u0454 \u0442\u0435\u0431\u0435 \u043d\u0430\u0432\u0456\u0442\u044c \u0443 \u043d\u0430\u0439\u0445\u043e\u043b\u043e\u0434\u043d\u0456\u0448\u0456 \u0437\u0438\u043c\u043e\u0432\u0456 \u0434\u043d\u0456.",
+    "media_files": [
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&q=80",
+      "https://images.unsplash.com/photo-1473496169904-658ba7c44d8a?w=1200&q=80",
+      "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=1200&q=80",
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&q=80"
+    ],
+    "notify_email": "dev@example.test",
+    "id": "capsule-summer-25",
+    "owner_id": "dev-user",
+    "created_at": "2025-06-01T10:00:00Z",
+    "is_opened": true,
+    "email_sent": true
+  },
+  {
+    "title": "\u041f\u043e\u0434\u043e\u0440\u043e\u0436 \u0434\u043e \u041a\u0430\u0440\u043f\u0430\u0442",
+    "target_datetime": "2026-05-10T12:00:00Z",
+    "text": "\u0421\u0445\u043e\u0434\u0436\u0435\u043d\u043d\u044f \u043d\u0430 \u0427\u043e\u0440\u043d\u043e\u0433\u043e\u0440\u0443 \u043d\u0430 \u0441\u0432\u0456\u0442\u0430\u043d\u043a\u0443. \u0417\u0430\u043f\u0430\u0445 \u0441\u043e\u0441\u043d\u043e\u0432\u043e\u0457 \u0445\u0432\u043e\u0457, \u0433\u0430\u0440\u044f\u0447\u0438\u0439 \u0447\u0430\u0439 \u0456\u0437 \u0442\u0435\u0440\u043c\u043e\u0441\u0430 \u0456 \u0432\u0456\u0434\u0447\u0443\u0442\u0442\u044f \u0430\u0431\u0441\u043e\u043b\u044e\u0442\u043d\u043e\u0457 \u0441\u0432\u043e\u0431\u043e\u0434\u0438 \u043d\u0430 \u0432\u0435\u0440\u0448\u0438\u043d\u0456. \u041f\u0430\u043c'\u044f\u0442\u0430\u0439 \u0446\u0435 \u0432\u0456\u0434\u0447\u0443\u0442\u0442\u044f \u043f\u0440\u043e\u0441\u0442\u043e\u0440\u0443.",
+    "media_files": [
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=80",
+      "https://images.unsplash.com/photo-1510312305653-8ed496efae75?w=1200&q=80",
+      "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1200&q=80"
+    ],
+    "notify_email": "dev@example.test",
+    "id": "capsule-carpathians",
+    "owner_id": "dev-user",
+    "created_at": "2026-04-12T08:30:00Z",
+    "is_opened": true,
+    "email_sent": true
+  },
+  {
+    "title": "\u0423\u043d\u0456\u0432\u0435\u0440\u0441\u0438\u0442\u0435\u0442\u0441\u044c\u043a\u0456 \u043c\u043e\u043c\u0435\u043d\u0442\u0438",
+    "target_datetime": "2026-09-01T09:00:00Z",
+    "text": "\u041e\u0441\u0442\u0430\u043d\u043d\u044f \u0441\u0435\u0441\u0456\u044f, \u0431\u0435\u0437\u0441\u043e\u043d\u043d\u0456 \u043d\u043e\u0447\u0456 \u0437\u0430 \u0434\u0438\u043f\u043b\u043e\u043c\u043d\u0438\u043c \u043f\u0440\u043e\u0454\u043a\u0442\u043e\u043c, \u0430\u043b\u0435 \u0441\u0442\u0456\u043b\u044c\u043a\u0438 \u0449\u0438\u0440\u043e\u0433\u043e \u0441\u043c\u0456\u0445\u0443 \u0432 \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0430\u0445 \u0444\u0430\u043a\u0443\u043b\u044c\u0442\u0435\u0442\u0443. \u0426\u0435\u0439 \u0447\u0430\u0441 \u043d\u0430\u0432\u0447\u0438\u0432 \u043d\u0430\u0441 \u0432\u0456\u0440\u0438\u0442\u0438 \u0432 \u043d\u0435\u043c\u043e\u0436\u043b\u0438\u0432\u0435.",
+    "media_files": [
+      "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200&q=80",
+      "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=1200&q=80",
+      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80"
+    ],
+    "notify_email": "dev@example.test",
+    "id": "capsule-university",
+    "owner_id": "dev-user",
+    "created_at": "2026-06-20T14:15:00Z",
+    "is_opened": false,
+    "email_sent": true
+  },
+  {
+    "title": "\u041b\u0438\u0441\u0442 \u0441\u043e\u0431\u0456 \u0447\u0435\u0440\u0435\u0437 5 \u0440\u043e\u043a\u0456\u0432",
+    "target_datetime": "2031-10-15T09:00:00Z",
+    "text": "\u041f\u0440\u0438\u0432\u0456\u0442 \u0443 \u043c\u0430\u0439\u0431\u0443\u0442\u043d\u0454! \u0427\u0438 \u0437\u0431\u0443\u043b\u0438\u0441\u044f \u0442\u0432\u043e\u0457 \u0441\u043c\u0456\u043b\u0438\u0432\u0456 \u0437\u0430\u0434\u0443\u043c\u0438? \u0427\u0438 \u043d\u0430\u0432\u0447\u0438\u0432\u0441\u044f \u0442\u0438 \u0437\u0443\u043f\u0438\u043d\u044f\u0442\u0438\u0441\u044f \u0456 \u0446\u0456\u043d\u0443\u0432\u0430\u0442\u0438 \u0442\u0438\u0448\u0443? \u0429\u043e \u0431 \u043d\u0435 \u0441\u0442\u0430\u043b\u043e\u0441\u044f \u2014 \u043f\u0438\u0448\u0430\u0439\u0441\u044f \u0442\u0438\u043c \u0448\u043b\u044f\u0445\u043e\u043c, \u044f\u043a\u0438\u0439 \u0442\u0438 \u043f\u043e\u0434\u043e\u043b\u0430\u0432.",
+    "media_files": [
+      "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=1200&q=80"
+    ],
+    "notify_email": "dev@example.test",
+    "id": "capsule-future-5years",
+    "owner_id": "dev-user",
+    "created_at": "2026-10-15T12:00:00Z",
+    "is_opened": false,
+    "email_sent": false
+  },
+  {
+    "title": "\u041c\u0440\u0456\u0457 \u0442\u0430 \u0444\u0456\u043b\u043e\u0441\u043e\u0444\u0456\u044f \u0436\u0438\u0442\u0442\u044f",
+    "target_datetime": "2028-01-01T00:00:00Z",
+    "text": "\u0416\u0438\u0442\u0442\u044f \u0432\u0438\u043c\u0456\u0440\u044e\u0454\u0442\u044c\u0441\u044f \u043d\u0435 \u043a\u0456\u043b\u044c\u043a\u0456\u0441\u0442\u044e \u043f\u043e\u0434\u0438\u0445\u0456\u0432, \u0430 \u043c\u043e\u043c\u0435\u043d\u0442\u0430\u043c\u0438, \u043a\u043e\u043b\u0438 \u043f\u0435\u0440\u0435\u0445\u043e\u043f\u043b\u044e\u0454 \u0434\u0443\u0445. \u0417\u0430\u043b\u0438\u0448\u0430\u0439\u0441\u044f \u0434\u043e\u043f\u0438\u0442\u043b\u0438\u0432\u0438\u043c, \u043b\u044e\u0431\u0438 \u0449\u0438\u0440\u043e \u0456 \u043d\u0456\u043a\u043e\u043b\u0438 \u043d\u0435 \u0431\u0456\u0439\u0441\u044f \u043f\u043e\u0447\u0438\u043d\u0430\u0442\u0438 \u0437 \u0447\u0438\u0441\u0442\u043e\u0433\u043e \u0430\u0440\u043a\u0443\u0448\u0430.",
+    "media_files": [
+      "https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=1200&q=80"
+    ],
+    "notify_email": "dev@example.test",
+    "id": "capsule-philosophy",
+    "owner_id": "dev-user",
+    "created_at": "2026-10-15T14:30:00Z",
+    "is_opened": false,
+    "email_sent": false
+  },
+  {
+    "title": "\u0420\u0435\u0442\u0440\u043e-\u0432\u0456\u043a\u0435\u043d\u0434 \u0443 \u041b\u044c\u0432\u043e\u0432\u0456",
+    "target_datetime": "2026-03-15T15:00:00Z",
+    "text": "\u0410\u0440\u043e\u043c\u0430\u0442 \u0441\u0432\u0456\u0436\u043e\u0437\u0432\u0430\u0440\u0435\u043d\u043e\u0457 \u043a\u0430\u0432\u0438 \u0443 \u0434\u0432\u043e\u0440\u0438\u043a\u0430\u0445 \u0441\u0442\u0430\u0440\u043e\u0433\u043e \u043c\u0456\u0441\u0442\u0430, \u0437\u0432\u0443\u043a\u0438 \u0434\u0436\u0430\u0437\u0443 \u0437 \u0432\u0456\u0434\u043a\u0440\u0438\u0442\u043e\u0433\u043e \u0432\u0456\u043a\u043d\u0430 \u0456 \u0441\u0442\u0430\u0440\u0438\u0439 \u043f\u043b\u0456\u0432\u043a\u043e\u0432\u0438\u0439 \u0444\u043e\u0442\u043e\u0430\u043f\u0430\u0440\u0430\u0442 \u0443 \u043a\u0438\u0448\u0435\u043d\u0456 \u043f\u0430\u043b\u044c\u0442\u0430.",
+    "media_files": [
+      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1200&q=80",
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=1200&q=80",
+      "https://images.unsplash.com/photo-1470246973918-29a93221c455?w=1200&q=80"
+    ],
+    "notify_email": "dev@example.test",
+    "id": "capsule-lviv-vintage",
+    "owner_id": "dev-user",
+    "created_at": "2026-03-01T11:00:00Z",
+    "is_opened": true,
+    "email_sent": true
+  },
+  {
+    "title": "\u043f\u043e\u0434\u043e\u0440\u043e\u0436",
+    "target_datetime": "2026-10-24T15:34:00Z",
+    "text": "\u043f\u043e\u043f\u043e\u043f\u043e",
+    "media_files": [],
+    "notify_email": "dev@example.test",
+    "id": "cad323a2-ba27-4ee4-8697-cb9678340ae4",
+    "owner_id": "dev-user",
+    "created_at": "2026-10-15T15:34:36.059613Z",
+    "is_opened": false,
+    "email_sent": true
+  }
+]

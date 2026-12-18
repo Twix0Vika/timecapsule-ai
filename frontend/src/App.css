@@ -12,7 +12,7 @@
   --blush-hover: #fae1de;
   --rose-button: #e8a49c;
   --rose-button-hover: #df958c;
-  --rose-border: #EADFD8;
+  --rose-border: #eadfd8;
   --rose-border-subtle: #f0e4d9;
 }
 
@@ -48,6 +48,7 @@ button {
   min-height: 100vh;
   position: relative;
   isolation: isolate;
+  overflow-x: clip;
 }
 
 /* Floating Ambient Orbs */
@@ -338,6 +339,9 @@ button {
   display: flex;
   gap: 0.875rem;
   overflow-x: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding-bottom: 0.5rem;
   scroll-behavior: smooth;
   scrollbar-width: thin;
@@ -359,15 +363,16 @@ button {
 
 .memory-gallery-thumbnail {
   flex-shrink: 0;
-  width: 9rem;
-  height: 9rem;
+  width: 8rem;
+  height: 8rem;
   border-radius: 1.25rem;
   overflow: hidden;
   border: 1px solid var(--rose-border);
   background: #fdf6f2;
   position: relative;
-  transition: box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.25s ease;
+  transition:
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
 }
 
 .memory-gallery-thumbnail:hover {
@@ -429,11 +434,21 @@ button {
 
 /* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes scaleUp {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }

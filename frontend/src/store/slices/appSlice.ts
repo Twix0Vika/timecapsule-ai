@@ -11,8 +11,7 @@ const initialState: AppState = {
 const appSlice = createSlice({
   name: 'app',
   initialState,
-  reducers: {
-  },
+  reducers: {},
 })
 
 export default appSlice.reducer

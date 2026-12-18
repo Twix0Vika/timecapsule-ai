@@ -1,11 +1,8 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Calendar, FileImage, Lock, Mail, PenTool, Sparkles } from 'lucide-react'
-import {
-  useCreateCapsuleMutation,
-  useUpdateCapsuleMutation,
-  useGetCapsuleQuery,
-} from '../api/capsulesApi'
+import { useCreateCapsuleMutation, useGetCapsuleQuery, useUpdateCapsuleMutation } from '../api/capsulesApi'
+import { AiPromptAssistant } from '../components/AiPromptAssistant'
 
 const MAX_BYTES = 15 * 1024 * 1024
 
@@ -18,7 +15,7 @@ export function CapsuleEditorPage() {
 
   const [title, setTitle] = useState(existing?.title ?? '')
   const [targetDatetime, setTargetDatetime] = useState(
-    existing?.target_datetime ? existing.target_datetime.slice(0, 16) : ''
+    existing?.target_datetime ? existing.target_datetime.slice(0, 16) : '',
   )
   const [text, setText] = useState(existing?.text ?? '')
   const [notifyEmail, setNotifyEmail] = useState(existing?.notify_email ?? 'dev@example.test')
@@ -48,6 +45,10 @@ export function CapsuleEditorPage() {
     setFiles(selected)
   }
 
+  const appendToLetter = (snippet: string) => {
+    setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${snippet}` : snippet))
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const targetDate = new Date(targetDatetime)
@@ -74,7 +75,12 @@ export function CapsuleEditorPage() {
     } catch (error: unknown) {
       if (typeof error === 'object' && error !== null && 'data' in error) {
         const data = error.data
-        if (typeof data === 'object' && data !== null && 'detail' in data && typeof data.detail === 'string') {
+        if (
+          typeof data === 'object' &&
+          data !== null &&
+          'detail' in data &&
+          typeof data.detail === 'string'
+        ) {
           setSaveError(data.detail)
           return
         }
@@ -148,6 +154,13 @@ export function CapsuleEditorPage() {
               />
             </div>
 
+            {/* AI Memory Prompt Assistant */}
+            <AiPromptAssistant
+              capsuleTitle={title}
+              unlockDate={targetDatetime}
+              onAppendText={appendToLetter}
+            />
+
             {/* Letter Text */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-[#7e6a65] mb-1.5 flex items-center gap-1.5">
@@ -210,7 +223,10 @@ export function CapsuleEditorPage() {
 
             {/* Error Message */}
             {saveError && (
-              <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+              <p
+                role="alert"
+                className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
+              >
                 {saveError}
               </p>
             )}

@@ -2,6 +2,8 @@
 backend/.venv/
 backend/__pycache__/
 **/__pycache__/
+.ruff_cache/
+backend/.ruff_cache/
 *.py[cod]
 
 # Node
@@ -15,7 +17,11 @@ backend/data/media/
 
 # Env
 .env
+.env.local
+*.env.local
+backend/.env
 frontend/.env
+frontend/.env.local
 
 # IDE
 .idea/

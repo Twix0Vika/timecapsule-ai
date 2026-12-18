@@ -12,7 +12,21 @@ export default defineConfig({
     alias: {
       '@': path.resolve(frontendRoot, './src'),
       '@features': path.resolve(projectRoot, 'features'),
+      '@reduxjs/toolkit/query/react': path.resolve(
+        frontendRoot,
+        'node_modules/@reduxjs/toolkit/dist/query/react/rtk-query-react.browser.mjs',
+      ),
     },
+    dedupe: [
+      'react',
+      'react-dom',
+      'react-redux',
+      'react-router-dom',
+      '@reduxjs/toolkit',
+      'lucide-react',
+      'clsx',
+      'tailwind-merge',
+    ],
   },
   server: {
     port: 5175,

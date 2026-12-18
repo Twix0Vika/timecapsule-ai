@@ -1,6 +1,17 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Calendar, FileText, Image as ImageIcon, Lock, Paperclip, Quote, Sparkles, Unlock, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Calendar,
+  FileText,
+  Image as ImageIcon,
+  Lock,
+  Paperclip,
+  Quote,
+  Sparkles,
+  Unlock,
+  X,
+} from 'lucide-react'
 import { useGetCapsuleQuery, useOpenCapsuleMutation } from '../api/capsulesApi'
 import { useCountdown } from '../hooks/useCountdown'
 
@@ -37,8 +48,8 @@ function LockScreen({ target, title }: { target: string; title: string }) {
         {title || 'Ця капсула надійно запечатана'}
       </h1>
       <p className="mt-3 text-sm text-[#7e6a65] max-w-md leading-relaxed">
-        Час зберігає твої таємниці недоторканими до слушної миті. Усі особисті листи, світлини та
-        прикріплені файли захищені криптографічним замком часу.
+        Час зберігає твої таємниці недоторканими до слушної миті. Усі особисті листи, світлини та прикріплені
+        файли захищені криптографічним замком часу.
       </p>
 
       {/* Countdown Card Grid */}
@@ -73,7 +84,11 @@ function LockScreen({ target, title }: { target: string; title: string }) {
 
       <p className="mt-8 text-xs text-[#a4918c] font-medium flex items-center gap-1.5 bg-white/70 px-4 py-2 rounded-full border border-[#EADFD8]">
         <Calendar size={13} className="text-[#e8a49c]" />
-        Заплановане відкриття: {new Date(target).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}
+        Заплановане відкриття:{' '}
+        {new Date(target).toLocaleString('uk-UA', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })}
       </p>
     </div>
   )
@@ -83,11 +98,11 @@ function OpenedView({ capsule }: { capsule: any }) {
   const [lightbox, setLightbox] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  const images = (capsule.media_files || []).filter((f: string) =>
-    /\.(jpe?g|png|gif|webp|svg)(\?.*)?$/i.test(f) || f.includes('unsplash.com')
+  const images = (capsule.media_files || []).filter(
+    (f: string) => /\.(jpe?g|png|gif|webp|svg)(\?.*)?$/i.test(f) || f.includes('unsplash.com'),
   )
   const files = (capsule.media_files || []).filter(
-    (f: string) => !/\.(jpe?g|png|gif|webp|svg)(\?.*)?$/i.test(f) && !f.includes('unsplash.com')
+    (f: string) => !/\.(jpe?g|png|gif|webp|svg)(\?.*)?$/i.test(f) && !f.includes('unsplash.com'),
   )
 
   return (
@@ -107,7 +122,10 @@ function OpenedView({ capsule }: { capsule: any }) {
               <Unlock size={12} /> Відкрито
             </span>
             <span className="text-xs text-[#7e6a65] font-medium hidden sm:inline">
-              Розблоковано {new Date(capsule.target_datetime).toLocaleDateString('uk-UA', { dateStyle: 'medium' })}
+              Розблоковано{' '}
+              {new Date(capsule.target_datetime).toLocaleDateString('uk-UA', {
+                dateStyle: 'medium',
+              })}
             </span>
           </div>
         </div>
@@ -121,7 +139,11 @@ function OpenedView({ capsule }: { capsule: any }) {
           <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#7e6a65]">
             <span className="flex items-center gap-1.5">
               <Calendar size={13} className="text-[#e8a49c]" />
-              Призначена дата: {new Date(capsule.target_datetime).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}
+              Призначена дата:{' '}
+              {new Date(capsule.target_datetime).toLocaleString('uk-UA', {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
             </span>
             <span>•</span>
             <span>Отримувач: {capsule.notify_email}</span>
@@ -143,11 +165,15 @@ function OpenedView({ capsule }: { capsule: any }) {
               &ldquo;{capsule.text}&rdquo;
             </div>
           ) : (
-            <p className="text-sm text-[#a4918c] italic">Для цієї капсули не було залишено текстового листа.</p>
+            <p className="text-sm text-[#a4918c] italic">
+              Для цієї капсули не було залишено текстового листа.
+            </p>
           )}
 
           <div className="mt-8 pt-6 border-t border-[#EADFD8]/50 flex items-center justify-between text-xs text-[#a4918c]">
-            <span className="script-accent text-sm text-[#8c5346]">«Пам'ять — це єдиний рай, з якого нас неможливо вигнати.»</span>
+            <span className="script-accent text-sm text-[#8c5346]">
+              «Пам'ять — це єдиний рай, з якого нас неможливо вигнати.»
+            </span>
             <span>— TimeCapsule Vault</span>
           </div>
         </div>
@@ -158,7 +184,9 @@ function OpenedView({ capsule }: { capsule: any }) {
             <div className="flex items-center justify-between mb-6 text-[#7e6a65]">
               <div className="flex items-center gap-2.5">
                 <ImageIcon size={17} className="text-[#e8a49c]" />
-                <h2 className="editorial-heading text-xl text-[#3d2c29]">Збережені світлини ({images.length})</h2>
+                <h2 className="editorial-heading text-xl text-[#3d2c29]">
+                  Збережені світлини ({images.length})
+                </h2>
               </div>
               <span className="text-xs text-[#a4918c]">Натисніть на фото для повного розміру</span>
             </div>
@@ -232,7 +260,11 @@ function OpenedView({ capsule }: { capsule: any }) {
             >
               <X size={18} />
             </button>
-            <img src={lightbox} alt="Повний розмір" className="max-h-[85vh] w-auto rounded-2xl object-contain mx-auto" />
+            <img
+              src={lightbox}
+              alt="Повний розмір"
+              className="max-h-[85vh] w-auto rounded-2xl object-contain mx-auto"
+            />
           </div>
         </div>
       )}
@@ -301,7 +333,8 @@ export function CapsuleViewPage() {
           {capsule.title} готова до відкриття!
         </h1>
         <p className="mt-3 text-sm text-[#7e6a65] max-w-md leading-relaxed">
-          Зворотний відлік дійшов нуля. Зламайте печатку, щоб прочитати збережені листи та переглянути світлини.
+          Зворотний відлік дійшов нуля. Зламайте печатку, щоб прочитати збережені листи та переглянути
+          світлини.
         </p>
 
         <button
